@@ -1,5 +1,6 @@
 import fs from "fs"
 import path from "path"
+import * as prettier from "prettier"
 
 const featureName = process.argv[2]
 
@@ -31,6 +32,40 @@ const routerFilePath = path.resolve("src/router/index.tsx")
 if (fs.existsSync(baseDir)) {
   console.error(`⚠️ Feature "${featureName}" already exists.`)
   process.exit(1)
+}
+
+// The generated code imports the feature as `${camelCase}` (locale files) and `${camelCase}Routes`
+// (router), so the name must be a valid identifier and must not clash with an existing import.
+const RESERVED_WORDS = new Set(
+  (
+    "await break case catch class const continue debugger default delete do else enum export " +
+    "extends false finally for function if implements import in instanceof interface let new " +
+    "null package private protected public return static super switch this throw true try " +
+    "typeof var void while with yield arguments eval undefined NaN Infinity"
+  ).split(" "),
+)
+
+if (RESERVED_WORDS.has(camelCase)) {
+  console.error(`❌ "${featureName}" is a reserved word in JavaScript. Choose another name.`)
+  process.exit(1)
+}
+
+const generatedImports = [
+  { file: "src/router/index.tsx", identifier: `${camelCase}Routes` },
+  { file: "src/plugins/language/locales/en.ts", identifier: camelCase },
+  { file: "src/plugins/language/locales/id.ts", identifier: camelCase },
+]
+
+for (const { file, identifier } of generatedImports) {
+  const filePath = path.resolve(file)
+  if (!fs.existsSync(filePath)) continue
+
+  if (new RegExp(`\\b${identifier}\\b`).test(fs.readFileSync(filePath, "utf-8"))) {
+    console.error(
+      `❌ "${featureName}" would add \`${identifier}\` to ${file}, which already uses that name. Choose another name.`,
+    )
+    process.exit(1)
+  }
 }
 
 // ==== TEMPLATES =====
@@ -238,3 +273,20 @@ if (fs.existsSync(routerFilePath)) {
 } else {
   console.warn("⚠️ src/router/index.tsx not found, skipping route registration.")
 }
+
+// ==== FORMAT ====
+// Generated and edited files must already pass `npm run format:check` (CI), including the
+// sorted imports from .prettierrc.json, so format them with the project's Prettier config.
+const filesToFormat = [
+  ...fs.readdirSync(baseDir, { recursive: true }).map((file) => path.join(baseDir, file)),
+  ...localeConfigs.map((locale) => path.resolve(`src/plugins/language/locales/${locale}.ts`)),
+  routerFilePath,
+].filter((file) => fs.existsSync(file) && fs.statSync(file).isFile())
+
+for (const file of filesToFormat) {
+  const options = await prettier.resolveConfig(file)
+  const source = fs.readFileSync(file, "utf-8")
+  fs.writeFileSync(file, await prettier.format(source, { ...options, filepath: file }), "utf-8")
+}
+
+console.log(`✅ Formatted ${filesToFormat.length} files with Prettier`)
