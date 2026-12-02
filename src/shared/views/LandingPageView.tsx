@@ -25,13 +25,21 @@ export default function LandingPageView() {
           </code>
         </div>
 
-        <Link
-          // shared/ must not import from features/, so the demo link uses a plain path
-          to="/example"
-          className="inline-block cursor-pointer rounded-xl bg-sky-600 px-8 py-3 font-medium text-white shadow-md transition-all duration-300 hover:bg-sky-700 hover:shadow-lg"
-        >
-          {t("utils.landing.cta")}
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <Link
+            // shared/ must not import from features/, so the demo link uses a plain path
+            to="/example"
+            className="inline-block cursor-pointer rounded-xl bg-sky-600 px-8 py-3 font-medium text-white shadow-md transition-all duration-300 hover:bg-sky-700 hover:shadow-lg"
+          >
+            {t("utils.landing.cta")}
+          </Link>
+          <Link
+            to="/learn"
+            className="inline-block cursor-pointer rounded-xl border border-sky-600 px-8 py-3 font-medium text-sky-300 transition-colors duration-300 hover:bg-sky-600/10"
+          >
+            {t("utils.landing.learn_cta")}
+          </Link>
+        </div>
       </div>
 
       <footer className="mt-20 animate-fade-in-slow text-sm text-gray-500">

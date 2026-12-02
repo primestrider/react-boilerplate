@@ -15,6 +15,7 @@ export default {
     and: "dan",
     generate_hint: "💡 Buat fitur baru secara instan dengan:",
     cta: "Lihat Halaman Contoh",
+    learn_cta: "Belajar React",
     footer: "dibuat dengan React 19 + Tailwind 4",
   },
 
