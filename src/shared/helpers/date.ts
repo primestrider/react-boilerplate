@@ -2,18 +2,18 @@ import { format, formatDistanceToNow, isValid, parseISO } from "date-fns"
 import type { Locale } from "date-fns"
 import { enUS, id } from "date-fns/locale"
 
-import type { DateLocaleCode } from "../models"
-
 /**
  * Map i18n locale -> date-fns locale
  *
  * IMPORTANT:
  * - Key harus sama dengan locale code di i18next
  */
-export const DATE_FNS_LOCALES: Record<string, Locale> = {
+export const DATE_FNS_LOCALES = {
   en: enUS,
   id,
-}
+} satisfies Record<string, Locale>
+
+export type DateLocaleCode = keyof typeof DATE_FNS_LOCALES
 
 /**
  * Normalize input into a valid Date object.

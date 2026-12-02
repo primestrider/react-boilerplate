@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_WEB_URL: string
-  readonly VITE_API_BASE_URL: string
+  /** Validated in src/plugins/env; read it from `env` there. */
+  readonly VITE_API_BASE_URL?: string
 }
 
 interface ImportMeta {

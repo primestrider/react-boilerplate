@@ -70,7 +70,7 @@ const ${camelCase}Routes: RouteObject[] = [
   {
     path: ${pascalCase}PagePath.${constantCase},
     lazy: async () => ({
-      Component: (await import("@/features/${featureName}/views/${pascalCase}View")).default,
+      Component: (await import("../views/${pascalCase}View")).default,
     }),
   },
 ]
@@ -79,21 +79,35 @@ export default ${camelCase}Routes
 `,
 
   service: `import axiosInstance from "@/plugins/axios"
-import type { ApiResponse, CustomAxiosRequestConfig } from "@/shared/models/api"
+import type { ApiResponse } from "@/shared/models/api"
 
 import type { ${pascalCase}RequestPayload } from "../models"
 
 export const ${camelCase}Request = async (payload: ${pascalCase}RequestPayload): Promise<ApiResponse> => {
-  const configRequest: CustomAxiosRequestConfig<${pascalCase}RequestPayload> = {
-    url: "/${featureName}/request",
-    method: "POST",
-    data: payload,
-    meta: {
-      requiresAuth: true,
-    },
-  }
-  const { data } = await axiosInstance.request<ApiResponse>(configRequest)
+  const { data } = await axiosInstance.post<ApiResponse>("/${featureName}/request", payload)
   return data
+}
+`,
+
+  queries: `import { mutationOptions } from "@tanstack/react-query"
+
+import { ${camelCase}Request } from "./api"
+
+/**
+ * Query/mutation factory for this feature: keep every key + fetcher pair here.
+ * In components: useMutation(${camelCase}Mutations.request())
+ * Add queries with queryOptions({ queryKey: [...${camelCase}Keys.all, ...], queryFn }).
+ */
+export const ${camelCase}Keys = {
+  all: ["${featureName}"] as const,
+}
+
+export const ${camelCase}Mutations = {
+  request: () =>
+    mutationOptions({
+      mutationKey: [...${camelCase}Keys.all, "request"],
+      mutationFn: ${camelCase}Request,
+    }),
 }
 `,
 
@@ -118,7 +132,7 @@ const structure = {
   },
   models: { "index.ts": templates.model },
   routes: { "index.tsx": templates.route },
-  services: { "api.ts": templates.service },
+  services: { "api.ts": templates.service, "queries.ts": templates.queries },
   stores: {},
   views: { [`${pascalCase}View.tsx`]: templates.view },
 }
