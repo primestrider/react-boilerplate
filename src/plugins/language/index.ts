@@ -10,6 +10,12 @@ export type MessageSchema = (typeof languageMessages)["en"]
 
 const supportedLocales = Object.keys(languageMessages) as MessageLanguages[]
 
+// Keep <html lang> in sync with the active language (screen reader pronunciation, SEO, hyphenation).
+// Registered before init() so the initial language is applied too.
+i18n.on("languageChanged", (lng) => {
+  document.documentElement.lang = lng
+})
+
 void i18n.use(initReactI18next).init({
   lng: getBrowserLocale(supportedLocales, "en"),
   fallbackLng: "en",

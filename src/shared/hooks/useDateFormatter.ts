@@ -1,13 +1,12 @@
 import { useTranslation } from "react-i18next"
 
 import {
+  type DateLocaleCode,
   formatDate,
   formatDateTime,
   formatTimeStampRelative,
   isSupportedDateLocale,
 } from "@/shared/helpers/date"
-
-import type { DateLocaleCode } from "../models"
 
 export const useDateFormatter = () => {
   const { i18n } = useTranslation()

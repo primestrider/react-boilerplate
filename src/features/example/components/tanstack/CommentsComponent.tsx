@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
 
-import { fetchCommentsByPostId } from "../../services/api"
+import { postQueries } from "../../services/queries"
 
 /**
  * Example post ID used to demonstrate comments fetching.
@@ -8,31 +9,28 @@ import { fetchCommentsByPostId } from "../../services/api"
 const EXAMPLE_POST_ID = 1
 
 export default function CommentsComponent() {
+  const { t } = useTranslation()
+
   /**
    * Query to fetch comments for a specific post.
    *
    * @see https://jsonplaceholder.typicode.com/posts/{id}/comments
    */
-  const {
-    data: comments,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["jsonplaceholder", "post", EXAMPLE_POST_ID, "comments"],
-    queryFn: () => fetchCommentsByPostId(EXAMPLE_POST_ID),
-  })
+  const { data: comments, isLoading, isError } = useQuery(postQueries.comments(EXAMPLE_POST_ID))
 
   return (
     <div className="space-y-3 rounded-xl border border-neutral-700 bg-neutral-800 p-4">
-      <h3 className="text-lg font-semibold">Comments for Post #{EXAMPLE_POST_ID}</h3>
+      <h3 className="text-lg font-semibold">
+        {t("features.example.tanstack.comments_title", { id: EXAMPLE_POST_ID })}
+      </h3>
 
       <p className="text-xs text-neutral-400">
-        Status:{" "}
+        {t("features.example.tanstack.status")}{" "}
         {isLoading
-          ? "loading..."
+          ? t("features.example.tanstack.loading")
           : isError
-            ? "error loading comments"
-            : `loaded ${comments?.length ?? 0} comments`}
+            ? t("features.example.tanstack.error")
+            : t("features.example.tanstack.loaded_comments", { count: comments?.length ?? 0 })}
       </p>
 
       {comments && !isError && (

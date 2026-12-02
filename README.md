@@ -12,10 +12,12 @@ This project follows a **feature-based architecture** with clearly separated mod
 
 ## 🚀 Getting Started
 
+Requires Node `^22.22.2 || ^24.15.0 || >=26` (`.nvmrc` pins 24 for `nvm use` and CI).
+
 ```bash
 npm install
 cp .env.example .env
-npm run dev            # http://localhost:7600
+npm run dev            # http://localhost:7600 (add `-- --host` to open it from another device)
 ```
 
 | Script                          | Description                              |
@@ -23,9 +25,14 @@ npm run dev            # http://localhost:7600
 | `npm run dev`                   | Start dev server                         |
 | `npm run build`                 | Type-check + production build            |
 | `npm run preview`               | Preview production build (port 7800)     |
+| `npm test`                      | Vitest in watch mode                     |
+| `npm run test:run`              | Run tests once (for CI)                  |
+| `npm run test:coverage`         | Run tests once with coverage report      |
 | `npm run type-check`            | TypeScript check only                    |
 | `npm run lint`                  | ESLint (with `--fix`)                    |
+| `npm run lint:check`            | ESLint without fixing (for CI)           |
 | `npm run format`                | Prettier (sorted imports)                |
+| `npm run format:check`          | Prettier without writing (for CI)        |
 | `npm run create-feature <name>` | Scaffold a new feature (kebab-case name) |
 
 ---
@@ -53,7 +60,7 @@ src/
 │   │   ├── layouts/              # Layout components (with <Outlet />)
 │   │   ├── models/               # Types, page paths, zod schemas
 │   │   ├── routes/               # Route configs (RouteObject[], lazy-loaded)
-│   │   ├── services/             # API calls
+│   │   ├── services/             # api.ts (fetchers) + queries.ts (TanStack query/mutation factory)
 │   │   ├── stores/               # Zustand stores
 │   │   └── views/                # Page components
 │   └── feature-b/                # (Repeat structure for other features)
@@ -87,7 +94,44 @@ src/
 
 - **Translations**: inside components use `const { t } = useTranslation()` (re-renders on language change, keys are type-checked). Outside components use `translate()` from `@/plugins/language`.
 - **Backend form errors**: call react-hook-form's `setError(field, { type: "server", message })`; it is cleared automatically when the field is re-validated.
+- **API calls**: `services/api.ts` holds plain fetchers (`axiosInstance.get/post`, relative URLs resolve to `VITE_API_BASE_URL`). `services/queries.ts` wraps them in `queryOptions()` / `mutationOptions()` with keys from generic to specific; components call `useQuery(postQueries.list())` and never write keys inline.
+- **Auth (HttpOnly cookie)**: the token lives in an `HttpOnly` cookie set by the backend, so JavaScript never reads or stores it. The axios interceptor sends `withCredentials` and the CSRF header (`X-XSRF-TOKEN`, copied from the `XSRF-TOKEN` cookie) only to requests whose resolved origin matches `VITE_API_BASE_URL` (or the page origin when it is unset), never to third-party or protocol-relative (`//host`) URLs. Opt out per request with `{ meta: { requiresAuth: false } }`. The backend must:
+  - set the auth cookie on login: `HttpOnly; Secure; SameSite=Lax; Path=/` (add `Domain=.your-domain.com` when the API is on another subdomain), and clear it on logout;
+  - answer CORS with the exact frontend origin (not `*`) and `Access-Control-Allow-Credentials: true`;
+  - set a readable (non-HttpOnly) `XSRF-TOKEN` cookie and check `X-XSRF-TOKEN` on state-changing requests (Laravel Sanctum does this by default; otherwise change `xsrfCookieName` / `xsrfHeaderName` in `src/plugins/axios`).
+
+  Frontend and API must be on the same site (e.g. `app.example.com` + `api.example.com`); browsers block cross-site cookies.
+
+- **Session expired (401)**: when our own API answers 401 to an authenticated request, the interceptor calls the listeners registered with `onUnauthorized()` from `@/plugins/axios/unauthorized`. `src/main.tsx` clears the query cache there; add a redirect once the app has a login page.
+- **Query errors and retries**: the interceptor rejects with `ApiError` (an `Error` subclass with `status`, `data` and the original `AxiosError` as `cause`). Query/mutation errors are typed as `ApiError` (registered in `src/plugins/tanstack/react-query.d.ts`), so `error.status` needs no cast. Request errors are logged to the console in development only. Failed queries retry once only for network errors, 408, 429 and 5xx (`shouldRetryQuery`); other 4xx fail immediately.
+- **Environment variables**: declare every `VITE_*` variable in the zod schema in `src/plugins/env` and read it from `env`, not `import.meta.env`. An invalid value stops the app at startup with a message naming the variable. `VITE_*` values are public: never put secrets in them.
+- **Query Devtools**: a toggle appears at the bottom-left in `npm run dev`; it is removed from production builds.
+- **Language**: `<html lang>` follows the active i18n language.
+- **Forms**: `BaseFormField` passes `id`, `aria-invalid`, `aria-describedby` and `aria-required` to its control through a render function: `<BaseFormField label="Name" error={...}>{(control) => <input {...control} {...register("name")} />}</BaseFormField>`.
+- **Lint**: ESLint uses type-aware rules (`recommendedTypeChecked`) and `@tanstack/eslint-plugin-query`. Pass async handlers as `onSubmit={(event) => void handleSubmit(event)}`.
+- **Tests**: Vitest + Testing Library (jsdom). Put `*.test.ts(x)` next to the file under test; import `describe`/`it`/`expect` from `vitest` (globals are off). Shared setup lives in `src/test/setup.ts`.
+- **CI**: `.github/workflows/ci.yml` runs format check, lint, type-check, tests, build and `npm audit` on every PR and on pushes to `main`.
+- **Errors**: a pathless root route renders `RootErrorBoundary` for any route error (render errors, failed lazy chunks, `throw data(...)`). Add `ErrorBoundary` to a nested route to contain errors to that area.
+- **Import boundaries** (enforced by ESLint): inside a feature use relative imports; a feature never imports another feature; `shared/` never imports `features/`. Compose features in `src/router`.
 - **Enums**: `erasableSyntaxOnly` is enabled, so use `as const` objects instead of TypeScript `enum`.
+
+---
+
+## 🔒 Deployment: security headers
+
+The production build is static files, so security headers are set by whatever serves them (Nginx, Vercel, Netlify, a CDN). Set at least these on every HTML response, and serve `index.html` for unknown paths (SPA fallback):
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.example.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+```
+
+- `connect-src`: list the origin of `VITE_API_BASE_URL` and every third-party API the app calls (the example feature also needs `https://jsonplaceholder.typicode.com`).
+- The CSP applies to production builds only; the Vite dev server injects inline scripts for HMR, so do not send this header in development.
+- Roll out with `Content-Security-Policy-Report-Only` first, check the browser console for violations, then switch to the enforcing header.
+- With cookie auth, the CSP is the main defence that keeps injected scripts from acting with the user's session.
 
 ---
 
@@ -103,3 +147,11 @@ src/
 - **zod** – Schema validation & parsing.
 - **tailwindcss / @tailwindcss/vite** – Utility-first CSS framework.
 - **date-fns** – Date utilities.
+
+### Dev Dependencies (tooling and testing)
+
+- **@tanstack/react-query-devtools / @tanstack/eslint-plugin-query** – Query Devtools (development only) and lint rules for TanStack Query.
+
+- **vitest / @vitest/coverage-v8** – Test runner and coverage.
+- **jsdom** – Browser-like environment for tests.
+- **@testing-library/react / dom / user-event / jest-dom** – Render components and query them the way users do.

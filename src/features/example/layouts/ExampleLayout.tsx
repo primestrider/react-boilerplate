@@ -1,16 +1,19 @@
+import { useTranslation } from "react-i18next"
 import { NavLink, Outlet } from "react-router"
 
 import { ExamplePagePath } from "../models"
 
-type TabItem = { label: string; path: string }
+type TabItem = { labelKey: "example" | "form" | "tanstack"; path: string }
 
 const tabs: TabItem[] = [
-  { label: "Example", path: ExamplePagePath.EXAMPLE },
-  { label: "Example Form", path: ExamplePagePath.EXAMPLE_FORM },
-  { label: "Example Tanstack", path: ExamplePagePath.EXAMPLE_TANSTACK },
+  { labelKey: "example", path: ExamplePagePath.EXAMPLE },
+  { labelKey: "form", path: ExamplePagePath.EXAMPLE_FORM },
+  { labelKey: "tanstack", path: ExamplePagePath.EXAMPLE_TANSTACK },
 ]
 
 export default function ExampleLayout() {
+  const { t } = useTranslation()
+
   return (
     <div className="min-h-screen bg-neutral-900 px-2 py-5 text-neutral-100 md:px-4 md:py-10">
       <div className="mx-auto max-w-4xl rounded-2xl bg-neutral-800 p-2 md:p-4">
@@ -29,7 +32,7 @@ export default function ExampleLayout() {
                 }`
               }
             >
-              {tab.label}
+              {t(`features.example.tabs.${tab.labelKey}`)}
             </NavLink>
           ))}
         </nav>

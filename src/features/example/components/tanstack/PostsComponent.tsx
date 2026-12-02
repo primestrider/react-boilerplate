@@ -1,24 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
 
-import type { JsonPlaceholderPost } from "../../models/api.model"
-import {
-  createPost as createPostApi,
-  fetchCommentsByPostId,
-  fetchPostById,
-  fetchPosts,
-} from "../../services/api"
+import { postMutations, postQueries } from "../../services/queries"
 
 /**
  * Example post ID used to demonstrate detail and comments fetching.
  */
 const EXAMPLE_POST_ID = 1
 
-const postsQueryKey = ["jsonplaceholder", "posts"] as const
-
-const statusText = (isLoading: boolean, isError: boolean, loadedText: string) =>
-  isLoading ? "loading..." : isError ? "error" : loadedText
-
 export default function PostsComponent() {
+  const { t } = useTranslation()
+
+  /** Status line for a query: loading, error, or the given text once loaded. */
+  const statusText = (isLoading: boolean, isError: boolean, loadedText: string) =>
+    isLoading
+      ? t("features.example.tanstack.loading")
+      : isError
+        ? t("features.example.tanstack.error")
+        : loadedText
+
   /**
    * TanStack Query client instance.
    * Used for cache updates and manual invalidations.
@@ -30,52 +30,48 @@ export default function PostsComponent() {
    *
    * @see https://jsonplaceholder.typicode.com/posts
    */
-  const posts = useQuery({
-    queryKey: postsQueryKey,
-    queryFn: fetchPosts,
-  })
+  const posts = useQuery(postQueries.list())
 
   /**
    * Single post detail query.
    *
    * @see https://jsonplaceholder.typicode.com/posts/{id}
    */
-  const postDetail = useQuery({
-    queryKey: ["jsonplaceholder", "post", EXAMPLE_POST_ID],
-    queryFn: () => fetchPostById(EXAMPLE_POST_ID),
-  })
+  const postDetail = useQuery(postQueries.detail(EXAMPLE_POST_ID))
 
   /**
    * Comments for a specific post query (shares cache with CommentsComponent).
    *
    * @see https://jsonplaceholder.typicode.com/posts/{id}/comments
    */
-  const comments = useQuery({
-    queryKey: ["jsonplaceholder", "post", EXAMPLE_POST_ID, "comments"],
-    queryFn: () => fetchCommentsByPostId(EXAMPLE_POST_ID),
-  })
+  const comments = useQuery(postQueries.comments(EXAMPLE_POST_ID))
 
   /**
    * Mutation to create a new post.
    *
    * JSONPlaceholder does not persist the created resource, so on success
-   * the new post is prepended to the cached posts list.
+   * the new post is prepended to the cached posts list. It also answers every create
+   * with `id: 101`, so the post gets the next free id to keep list keys unique.
+   * If the list has not loaded yet, the cache is left alone: seeding it with one post
+   * would show a one-item list until the data goes stale.
    */
   const createPost = useMutation({
-    mutationKey: ["jsonplaceholder", "posts", "create"],
-    mutationFn: (payload: Omit<JsonPlaceholderPost, "id">) => createPostApi(payload),
+    ...postMutations.create(),
     onSuccess: (newPost) => {
-      queryClient.setQueryData<JsonPlaceholderPost[]>(postsQueryKey, (old) =>
-        old ? [newPost, ...old] : [newPost],
-      )
+      queryClient.setQueryData(postQueries.list().queryKey, (old) => {
+        if (!old) return old
+
+        const nextId = Math.max(0, ...old.map((post) => post.id)) + 1
+        return [{ ...newPost, id: nextId }, ...old]
+      })
     },
   })
 
   const handleCreatePost = () => {
     createPost.mutate({
       userId: 1,
-      title: "Sample Post from React Query",
-      body: "This is a fake post created only for demo purposes.",
+      title: t("features.example.tanstack.sample_post.title"),
+      body: t("features.example.tanstack.sample_post.body"),
     })
   }
 
@@ -84,7 +80,7 @@ export default function PostsComponent() {
       {/* POSTS + CREATE POST */}
       <div className="space-y-3 rounded-xl border border-neutral-700 bg-neutral-800 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold">Posts</h3>
+          <h3 className="text-lg font-semibold">{t("features.example.tanstack.posts_title")}</h3>
 
           <button
             type="button"
@@ -92,13 +88,19 @@ export default function PostsComponent() {
             disabled={createPost.isPending}
             onClick={handleCreatePost}
           >
-            {createPost.isPending ? "Creating..." : "Create Sample Post"}
+            {createPost.isPending
+              ? t("features.example.tanstack.creating")
+              : t("features.example.tanstack.create_post")}
           </button>
         </div>
 
         <p className="text-xs text-neutral-400">
-          Status:{" "}
-          {statusText(posts.isLoading, posts.isError, `loaded ${posts.data?.length ?? 0} posts`)}
+          {t("features.example.tanstack.status")}{" "}
+          {statusText(
+            posts.isLoading,
+            posts.isError,
+            t("features.example.tanstack.loaded_posts", { count: posts.data?.length ?? 0 }),
+          )}
         </p>
 
         {posts.data && !posts.isError && (
@@ -114,7 +116,7 @@ export default function PostsComponent() {
 
         {createPost.isSuccess && (
           <div className="mt-2 rounded-md border border-emerald-600 bg-emerald-900/40 p-2 text-xs">
-            <p className="font-semibold">Last created post (fake):</p>
+            <p className="font-semibold">{t("features.example.tanstack.last_created")}</p>
             <p className="mt-1">
               <span className="font-medium">{createPost.data.title}</span> — {createPost.data.body}
             </p>
@@ -126,9 +128,16 @@ export default function PostsComponent() {
       <div className="grid gap-4 md:grid-cols-2">
         {/* SINGLE POST */}
         <div className="space-y-2 rounded-xl border border-neutral-700 bg-neutral-800 p-4">
-          <h3 className="font-semibold">Single Post (ID = {EXAMPLE_POST_ID})</h3>
+          <h3 className="font-semibold">
+            {t("features.example.tanstack.single_post_title", { id: EXAMPLE_POST_ID })}
+          </h3>
           <p className="text-xs text-neutral-400">
-            Status: {statusText(postDetail.isLoading, postDetail.isError, "success")}
+            {t("features.example.tanstack.status")}{" "}
+            {statusText(
+              postDetail.isLoading,
+              postDetail.isError,
+              t("features.example.tanstack.success"),
+            )}
           </p>
 
           {postDetail.data && !postDetail.isError && (
@@ -141,13 +150,15 @@ export default function PostsComponent() {
 
         {/* COMMENTS */}
         <div className="space-y-2 rounded-xl border border-neutral-700 bg-neutral-800 p-4">
-          <h3 className="font-semibold">Comments for Post #{EXAMPLE_POST_ID}</h3>
+          <h3 className="font-semibold">
+            {t("features.example.tanstack.comments_title", { id: EXAMPLE_POST_ID })}
+          </h3>
           <p className="text-xs text-neutral-400">
-            Status:{" "}
+            {t("features.example.tanstack.status")}{" "}
             {statusText(
               comments.isLoading,
               comments.isError,
-              `loaded ${comments.data?.length ?? 0} comments`,
+              t("features.example.tanstack.loaded_comments", { count: comments.data?.length ?? 0 }),
             )}
           </p>
 
