@@ -13,7 +13,7 @@ export default defineConfig({
     },
   },
   server: {
-    host: true,
+    // Listens on localhost only. Run `npm run dev -- --host` to test from another device on the LAN.
     port: 7600,
     open: true,
   },
@@ -22,7 +22,7 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    target: "es2020",
+    // No `target`: Vite's default ("baseline-widely-available") follows current browser support.
     sourcemap: false,
     chunkSizeWarningLimit: 1000,
   },
