@@ -77,6 +77,18 @@ src/
 
 ---
 
+## 📚 Learn React course (`/learn`)
+
+`src/features/learn` is an in-app course that teaches React from zero, open at `http://localhost:7600/learn` (also linked from the landing page). It has seven chapters: fundamentals, hooks and patterns, state management (Zustand, Redux Toolkit, TanStack Query), React Router, ecosystem and patterns (TypeScript, portals, higher-order components, animation, axios, TanStack Query and react-hook-form in depth), testing and debugging (Vitest, React Testing Library, Playwright, React DevTools), and rendering models (plain React vs SSR vs React Server Components vs React Router framework mode vs Next.js). Every lesson pairs a plain explanation with real-world examples, a "Coming from Vue" note, and live demos.
+
+- Lesson content is data in `content/<chapter>.ts` (English only); the UI chrome is translated in `languages/`.
+- Live demos live in `components/demos/<chapter>/` and are registered by key in that folder's `index.ts`; a typo in a demo key is a type error.
+- Progress ("mark as done") is saved in localStorage by a persisted Zustand store (`stores/progress.store.ts`).
+
+The feature is self-contained: delete `src/features/learn`, its two lines in `src/router/index.tsx` and `src/plugins/language/locales/*.ts`, and the landing page link to remove it.
+
+---
+
 ## 🔁 Vue → React mapping
 
 | vue-boilerplate     | react-boilerplate                                |

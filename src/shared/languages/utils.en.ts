@@ -15,6 +15,7 @@ export default {
     and: "and",
     generate_hint: "💡 You can generate a new feature instantly with:",
     cta: "Check Example Page",
+    learn_cta: "Learn React",
     footer: "crafted with React 19 + Tailwind 4",
   },
 
