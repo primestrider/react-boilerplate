@@ -15,7 +15,7 @@ This project follows a **feature-based architecture** with clearly separated mod
 Requires Node `^22.22.2 || ^24.15.0 || >=26` (`.nvmrc` pins 24 for `nvm use` and CI).
 
 ```bash
-npm install            # also installs the git pre-commit hook (husky)
+npm install
 cp .env.example .env
 npm run dev            # http://localhost:7600 (add `-- --host` to open it from another device)
 ```
@@ -109,7 +109,6 @@ src/
 - **Language**: `<html lang>` follows the active i18n language.
 - **Forms**: `BaseFormField` passes `id`, `aria-invalid`, `aria-describedby` and `aria-required` to its control through a render function: `<BaseFormField label="Name" error={...}>{(control) => <input {...control} {...register("name")} />}</BaseFormField>`.
 - **Lint**: ESLint uses type-aware rules (`recommendedTypeChecked`) and `@tanstack/eslint-plugin-query`. Pass async handlers as `onSubmit={(event) => void handleSubmit(event)}`.
-- **Git hooks**: the pre-commit hook runs `lint-staged` (ESLint `--fix` and Prettier on staged files).
 - **Tests**: Vitest + Testing Library (jsdom). Put `*.test.ts(x)` next to the file under test; import `describe`/`it`/`expect` from `vitest` (globals are off). Shared setup lives in `src/test/setup.ts`.
 - **CI**: `.github/workflows/ci.yml` runs format check, lint, type-check, tests, build and `npm audit` on every PR and on pushes to `main`.
 - **Errors**: a pathless root route renders `RootErrorBoundary` for any route error (render errors, failed lazy chunks, `throw data(...)`). Add `ErrorBoundary` to a nested route to contain errors to that area.
@@ -151,7 +150,6 @@ Referrer-Policy: strict-origin-when-cross-origin
 
 ### Dev Dependencies (tooling and testing)
 
-- **husky / lint-staged** – Pre-commit hook that lints and formats staged files.
 - **@tanstack/react-query-devtools / @tanstack/eslint-plugin-query** – Query Devtools (development only) and lint rules for TanStack Query.
 
 - **vitest / @vitest/coverage-v8** – Test runner and coverage.
