@@ -69,19 +69,21 @@ export default function ExampleForm() {
       <div className="space-y-4 rounded-xl border border-neutral-700 p-4 shadow-lg">
         <h3 className="text-lg font-semibold">{t("features.example.form.login_title")}</h3>
 
-        <form onSubmit={handleLogin} className="space-y-3" noValidate>
+        <form onSubmit={(event) => void handleLogin(event)} className="space-y-3" noValidate>
           <BaseFormField
             label={t("features.example.form.input.name.label")}
             fieldName="name"
             required
             error={loginForm.formState.errors.name?.message}
           >
-            <input
-              id="name"
-              type="text"
-              className={inputClassName}
-              {...loginForm.register("name")}
-            />
+            {(control) => (
+              <input
+                {...control}
+                type="text"
+                className={inputClassName}
+                {...loginForm.register("name")}
+              />
+            )}
           </BaseFormField>
 
           <button type="submit" className={submitClassName}>
@@ -90,36 +92,39 @@ export default function ExampleForm() {
         </form>
 
         <p className="text-sm text-slate-400">
-          Current user: <span className="font-medium text-slate-100">{user.name}</span>
+          {t("features.example.form.current_user")}{" "}
+          <span className="font-medium text-slate-100">{user.name}</span>
           {isAuthenticated ? (
-            <span className="ml-1 text-green-400">(logged in)</span>
+            <span className="ml-1 text-green-400">{t("features.example.form.logged_in")}</span>
           ) : (
-            <span className="ml-1 text-red-400">(not logged in)</span>
+            <span className="ml-1 text-red-400">{t("features.example.form.not_logged_in")}</span>
           )}
         </p>
       </div>
 
       {/* ================= TODO FORM ================= */}
       <div className="space-y-4 rounded-xl border border-neutral-700 p-4 shadow-lg">
-        <h3 className="text-lg font-semibold">Add Todo</h3>
+        <h3 className="text-lg font-semibold">{t("features.example.form.todo_title")}</h3>
 
-        <form onSubmit={handleAddTodo} className="space-y-3" noValidate>
+        <form onSubmit={(event) => void handleAddTodo(event)} className="space-y-3" noValidate>
           <BaseFormField
-            label="Todo Title"
+            label={t("features.example.form.input.todo_title.label")}
             fieldName="title"
             required
             error={todoForm.formState.errors.title?.message}
           >
-            <input
-              id="title"
-              type="text"
-              className={inputClassName}
-              {...todoForm.register("title")}
-            />
+            {(control) => (
+              <input
+                {...control}
+                type="text"
+                className={inputClassName}
+                {...todoForm.register("title")}
+              />
+            )}
           </BaseFormField>
 
           <button type="submit" className={submitClassName}>
-            Add Todo
+            {t("features.example.form.button.add_todo")}
           </button>
         </form>
 
@@ -141,14 +146,14 @@ export default function ExampleForm() {
                   className="text-xs font-medium text-blue-400 hover:text-blue-300"
                   onClick={() => toggleTodo(todo.id)}
                 >
-                  toggle
+                  {t("features.example.form.button.toggle")}
                 </button>
                 <button
                   type="button"
                   className="text-xs font-medium text-red-400 hover:text-red-300"
                   onClick={() => removeTodo(todo.id)}
                 >
-                  remove
+                  {t("features.example.form.button.remove")}
                 </button>
               </div>
             </li>
