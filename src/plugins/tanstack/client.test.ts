@@ -21,4 +21,12 @@ describe("shouldRetryQuery", () => {
   it.each([400, 401, 403, 404, 422])("does not retry a %i response", (status) => {
     expect(shouldRetryQuery(0, new ApiError("failed", { status }))).toBe(false)
   })
+
+  it.each([
+    ["a TypeError from a queryFn", new TypeError("x is undefined")],
+    ["null", null],
+    ["undefined", undefined],
+  ])("does not retry %s", (_case, error) => {
+    expect(shouldRetryQuery(0, error)).toBe(false)
+  })
 })

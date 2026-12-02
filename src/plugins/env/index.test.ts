@@ -20,6 +20,7 @@ describe("parseEnv", () => {
     ["a relative path without a leading slash", "api/v1"],
     ["a non-http protocol", "ftp://api.example.com"],
     ["a protocol-relative URL", "//api.example.com"],
+    ["a protocol-relative URL written with a backslash", "/\\api.example.com"],
   ])("rejects %s", (_case, value) => {
     expect(() => parseEnv({ VITE_API_BASE_URL: value })).toThrow(/VITE_API_BASE_URL/)
   })

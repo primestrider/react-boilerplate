@@ -15,8 +15,9 @@ const envSchema = z.object({
   VITE_API_BASE_URL: z
     .union([
       z.literal(""),
-      // Same-origin path; `//host` is protocol-relative (another origin), so it is rejected.
-      z.string().regex(/^\/(?!\/)/, "Must be a path starting with a single /"),
+      // Same-origin path. `//host` and `/\host` are protocol-relative (URL parsers read `\` as
+      // `/`), so they point to another origin and are rejected.
+      z.string().regex(/^\/(?![/\\])/, "Must be a path starting with a single /"),
       z.url({ protocol: /^https?$/ }),
     ])
     .default(""),

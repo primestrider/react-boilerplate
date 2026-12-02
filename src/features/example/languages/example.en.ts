@@ -102,6 +102,15 @@ export default {
       add_todo: "Add Todo",
       toggle: "toggle",
       remove: "remove",
+      toggle_named: "toggle {{title}}",
+      remove_named: "remove {{title}}",
+    },
+
+    errors: {
+      name_min: "Name must be at least {{min}} characters",
+      name_max: "Name must be at most {{max}} characters",
+      todo_min: "Todo title must be at least {{min}} characters",
+      todo_max: "Todo title must be at most {{max}} characters",
     },
   },
 }

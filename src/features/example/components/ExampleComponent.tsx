@@ -171,7 +171,14 @@ export default function ExampleComponent({ className = "" }: ExampleComponentPro
       <section className="rounded-2xl border border-neutral-700 bg-neutral-800 p-5">
         <h3 className="font-semibold text-white">{t("features.example.ui.progress.title")}</h3>
 
-        <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-neutral-700">
+        <div
+          role="progressbar"
+          aria-label={t("features.example.ui.progress.title")}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="mt-4 h-3 w-full overflow-hidden rounded-full bg-neutral-700"
+        >
           <div className="h-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
         </div>
 

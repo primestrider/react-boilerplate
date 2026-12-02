@@ -144,6 +144,8 @@ export default function ExampleForm() {
                 <button
                   type="button"
                   className="text-xs font-medium text-blue-400 hover:text-blue-300"
+                  aria-label={t("features.example.form.button.toggle_named", { title: todo.title })}
+                  aria-pressed={todo.done}
                   onClick={() => toggleTodo(todo.id)}
                 >
                   {t("features.example.form.button.toggle")}
@@ -151,6 +153,7 @@ export default function ExampleForm() {
                 <button
                   type="button"
                   className="text-xs font-medium text-red-400 hover:text-red-300"
+                  aria-label={t("features.example.form.button.remove_named", { title: todo.title })}
                   onClick={() => removeTodo(todo.id)}
                 >
                   {t("features.example.form.button.remove")}

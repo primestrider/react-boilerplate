@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeAll, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { i18n } from "@/plugins/language"
 import { setupZod } from "@/plugins/zod"
@@ -10,6 +10,10 @@ import ExampleForm from "./ExampleForm"
 describe("ExampleForm", () => {
   beforeAll(async () => {
     setupZod()
+    await i18n.changeLanguage("en")
+  })
+
+  afterEach(async () => {
     await i18n.changeLanguage("en")
   })
 
@@ -42,5 +46,31 @@ describe("ExampleForm", () => {
     await user.click(screen.getByRole("button", { name: "Add Todo" }))
 
     expect(await screen.findByText("Write tests")).toBeInTheDocument()
+  })
+
+  it("shows validation errors in the active language", async () => {
+    await i18n.changeLanguage("id")
+    const user = userEvent.setup()
+    render(<ExampleForm />)
+
+    await user.click(screen.getByRole("button", { name: "Masuk" }))
+
+    expect(await screen.findByRole("textbox", { name: /Nama/ })).toHaveAccessibleDescription(
+      "Nama minimal 3 karakter",
+    )
+  })
+
+  it("names each todo action after its todo and exposes the done state", () => {
+    render(<ExampleForm />)
+
+    expect(screen.getByRole("button", { name: "toggle Learning React" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    )
+    expect(screen.getByRole("button", { name: "toggle Learning Typescript" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    expect(screen.getByRole("button", { name: "remove Learning React" })).toBeInTheDocument()
   })
 })

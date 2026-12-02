@@ -103,6 +103,15 @@ export default {
       add_todo: "Tambah Todo",
       toggle: "ubah",
       remove: "hapus",
+      toggle_named: "ubah {{title}}",
+      remove_named: "hapus {{title}}",
+    },
+
+    errors: {
+      name_min: "Nama minimal {{min}} karakter",
+      name_max: "Nama maksimal {{max}} karakter",
+      todo_min: "Judul todo minimal {{min}} karakter",
+      todo_max: "Judul todo maksimal {{max}} karakter",
     },
   },
 }

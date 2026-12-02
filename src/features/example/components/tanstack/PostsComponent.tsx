@@ -50,14 +50,20 @@ export default function PostsComponent() {
    * Mutation to create a new post.
    *
    * JSONPlaceholder does not persist the created resource, so on success
-   * the new post is prepended to the cached posts list.
+   * the new post is prepended to the cached posts list. It also answers every create
+   * with `id: 101`, so the post gets the next free id to keep list keys unique.
+   * If the list has not loaded yet, the cache is left alone: seeding it with one post
+   * would show a one-item list until the data goes stale.
    */
   const createPost = useMutation({
     ...postMutations.create(),
     onSuccess: (newPost) => {
-      queryClient.setQueryData(postQueries.list().queryKey, (old) =>
-        old ? [newPost, ...old] : [newPost],
-      )
+      queryClient.setQueryData(postQueries.list().queryKey, (old) => {
+        if (!old) return old
+
+        const nextId = Math.max(0, ...old.map((post) => post.id)) + 1
+        return [{ ...newPost, id: nextId }, ...old]
+      })
     },
   })
 
